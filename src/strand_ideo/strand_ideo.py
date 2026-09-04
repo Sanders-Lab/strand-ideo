@@ -12,16 +12,15 @@ class StrandIdeogram():
                  figsize=(20, 12),
                  ):
         self.ideo_dt = ideo_dt
-        if out_file is None or not Path(out_file).exists():
-            sys.exit("out_file cannot be None, please supply a suitably!")
+        if out_file is None:
+            sys.exit("out_file cannot be None, please supply it suitably!")
         else:
-            self.out_file = out_file
+            self.out_file = Path(out_file)
         self.chrom_order = ["chr" + str(x) for x in range(1, 23)]
         self.chrom_order.extend(["chrX", "chrY"])
         self.strand_colours = {
                 "c": "#668b8b",
-                "w": "sandybrown"
-                }
+                "w": "sandybrown"}
         self.figsize = figsize
 
     def _proc_ideo_dt(self):
@@ -50,6 +49,8 @@ class StrandIdeogram():
                                 separator=": "
                                 ))
                             )
+
+        self.max_bin = self.ideo_dt["bin"].max()
 
         print("StrandIdeogram: ideo_dt processed...")
         return self
@@ -83,24 +84,27 @@ class StrandIdeogram():
                                      rasterized=True
                                      )
 
-                    ax.axvline(x=0,
-                               ymin=0,
-                               ymax=dt2["bin"].max(),
-                               linewidth=1.,
-                               color="dimgray",
-                               linestyle="-")
-                    ax.axvline(x=dt2["med_count"].first(),
-                               ymin=0,
-                               ymax=dt2["bin"].max(),
-                               linewidth=0.7,
-                               color="dimgray",
-                               linestyle=":")
-                    ax.axvline(x=-dt2["med_count"].first(),
-                               ymin=0,
-                               ymax=dt2["bin"].max(),
-                               linewidth=0.7,
-                               color="dimgray",
-                               linestyle=":")
+                    ax.vlines(x=0,
+                              ymin=0,
+                              ymax=dt2["bin"].max(),
+                              linewidth=1.,
+                              color="black",
+                              linestyle="-")
+
+                    # for median line, not required
+                    # comment following lines if required
+                    # ax.axvline(x=dt2["med_count"].first(),
+                    #            ymin=0,
+                    #            ymax=dt2["bin"].max(),
+                    #            linewidth=0.7,
+                    #            color="dimgray",
+                    #            linestyle=":")
+                    # ax.axvline(x=-dt2["med_count"].first(),
+                    #            ymin=0,
+                    #            ymax=dt2["bin"].max(),
+                    #            linewidth=0.7,
+                    #            color="dimgray",
+                    #            linestyle=":")
 
                     yticks = list(range(0, 1201, 100))
                     ax.set_yticks(yticks)
@@ -117,9 +121,23 @@ class StrandIdeogram():
                                        which="both",
                                        left=False)
 
-                    for spine in ["left", "right", "top", "bottom"]:
-                        ax.spines[spine].set_linewidth(1.2)
-                        ax.spines[spine].set_color("black")
+                    # managing spines to make the plot clean
+                    if it == 0:
+                        ax.spines["left"].set_linewidth(1.)
+                        ax.spines["left"].set_color("black")
+                        ax.spines["right"].set_linewidth(0.)
+                        ax.spines["top"].set_linewidth(0.)
+                    elif it == self.ideo_dt["chrom"].n_unique() - 1:
+                        ax.spines["right"].set_linewidth(1.)
+                        ax.spines["right"].set_color("black")
+                        ax.spines["left"].set_linewidth(0.)
+                        ax.spines["top"].set_linewidth(0.)
+                    else:
+                        for spine in ["left", "right", "top"]:
+                            ax.spines[spine].set_linewidth(0.)
+
+                    ax.spines["bottom"].set_linewidth(1.)
+                    ax.spines["bottom"].set_color("black")
 
                 fig.suptitle(dt2["annot"].first())
                 fig.supxlabel("Watson | Crick")
