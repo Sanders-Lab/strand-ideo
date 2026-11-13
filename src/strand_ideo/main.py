@@ -3,11 +3,13 @@ import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 import sys
 from pathlib import Path
+from tqdm import tqdm
 
 
 class StrandIdeogram():
     def __init__(self,
                  ideo_dt,
+                 median_reads_line=False,
                  out_file=None,
                  figsize=(20, 12),
                  ):
@@ -22,6 +24,7 @@ class StrandIdeogram():
                 "c": "#668b8b",
                 "w": "sandybrown"}
         self.figsize = figsize
+        self.median_reads_line = median_reads_line
 
     def _proc_ideo_dt(self):
         self.ideo_dt = (self.ideo_dt
@@ -56,8 +59,9 @@ class StrandIdeogram():
         return self
 
     def _plot_ideogram(self):
+        print("StrandIdeogram: plotting cells to file...")
         with PdfPages(self.out_file) as f:
-            for cell, dt1 in self.ideo_dt.group_by("cell"):
+            for cell, dt1 in tqdm(self.ideo_dt.group_by("cell"), total=self.ideo_dt.n_unique("cell")):
                 fig, axs = plt.subplots(figsize=self.figsize,
                                         ncols=self.ideo_dt.n_unique("chrom"),
                                         sharey=True,
@@ -91,24 +95,23 @@ class StrandIdeogram():
                               color="black",
                               linestyle="-")
 
-                    # for median line, not required
-                    # comment following lines if required
-                    # ax.axvline(x=dt2["med_count"].first(),
-                    #            ymin=0,
-                    #            ymax=dt2["bin"].max(),
-                    #            linewidth=0.7,
-                    #            color="dimgray",
-                    #            linestyle=":")
-                    # ax.axvline(x=-dt2["med_count"].first(),
-                    #            ymin=0,
-                    #            ymax=dt2["bin"].max(),
-                    #            linewidth=0.7,
-                    #            color="dimgray",
-                    #            linestyle=":")
+                    if self.median_reads_line:
+                        ax.vlines(x=dt2["med_count"].first(),
+                                  ymin=0,
+                                  ymax=dt2["bin"].max(),
+                                  linewidth=0.7,
+                                  colors="dimgray",
+                                  linestyle=":")
+                        ax.vlines(x=-dt2["med_count"].first(),
+                                  ymin=0,
+                                  ymax=dt2["bin"].max(),
+                                  linewidth=0.7,
+                                  colors="dimgray",
+                                  linestyle=":")
 
                     yticks = list(range(0, 1201, 100))
                     ax.set_yticks(yticks)
-                    ax.set_yticklabels([str(int(x * .2)) + "Mb" for x in yticks])
+                    ax.set_yticklabels([str(int(x * .2)) for x in yticks])
                     ax.set_xticks([])
                     ax.set_xlabel("")
                     ax.set_ylabel("")
@@ -141,12 +144,11 @@ class StrandIdeogram():
 
                 fig.suptitle(dt2["annot"].first())
                 fig.supxlabel("Watson | Crick")
-                fig.supylabel("Genomic coordinates")
+                fig.supylabel("Genomic coordinates (Mb)")
 
                 f.savefig(fig)
                 plt.close(fig)
 
-                print(f"StrandIdeogram: {cell[0]} plotted to page")
 
     def plot(self):
         self._proc_ideo_dt()._plot_ideogram()

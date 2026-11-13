@@ -1,1 +1,1 @@
-from .strand_ideo import StrandIdeogram
+from .main import StrandIdeogram
