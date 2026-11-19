@@ -18,13 +18,21 @@ parser.add_argument("--counts_dt",
                     required=True,
                     type=str,
                     help="counts file to plot to ideogram")
+parser.add_argument("--cell_select",
+                    required=True,
+                    type=str,
+                    help="cell select file")
+parser.add_argument("--cell_filt",
+                    required=True,
+                    type=float,
+                    help="Ashleys probability to filt cells.")
 parser.add_argument("--out_file",
                     required=True,
                     type=str,
                     help="ideogram file for output")
 parser.add_argument("--median_reads_line",
                     type=bool,
-                    default=False,
+                    default=True,
                     help="Boolean to plot median reads of the cell line on chromosomes.")
 parser.add_argument("--figsize_w",
                     type=int,
@@ -41,6 +49,12 @@ args = parser.parse_args()
 ################################################################################
 # plotting
 ################################################################################
+cell_select = (pl.scan_csv(args.cell_select, separator="\t")
+               .filter(pl.col("probability") >= args.cell_filt)
+               .with_columns(pl.col("cell")
+                             .str.strip_suffix(".sort.mdup.bam"))
+               )
+
 ideo_dt = (pl.scan_csv(args.counts_dt,
                        schema_overrides=dict(c=pl.Float64,
                                              w=pl.Float64),
@@ -49,6 +63,7 @@ ideo_dt = (pl.scan_csv(args.counts_dt,
                                        separator=": "
                                        )
                          .alias("annot"))
+           .join(cell_select, on="cell")
            .collect()
            )
 print(ideo_dt)
