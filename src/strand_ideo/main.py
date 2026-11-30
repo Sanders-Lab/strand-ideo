@@ -39,7 +39,7 @@ class StrandIdeogram():
                                       .over("cell")
                                       .alias("med_count"),
                                       )
-                        .sort("chrom", "start", "end")
+                        .sort("chrom", "start", "end", "cell")
                         .with_columns(pl.int_range(end=pl.len())
                                       .over("cell", "chrom")
                                       .alias("bin"))
@@ -61,7 +61,7 @@ class StrandIdeogram():
     def _plot_ideogram(self):
         print("StrandIdeogram: plotting cells to file...")
         with PdfPages(self.out_file) as f:
-            for cell, dt1 in tqdm(self.ideo_dt.group_by("cell"), total=self.ideo_dt.n_unique("cell")):
+            for cell, dt1 in tqdm(self.ideo_dt.group_by("cell", maintain_order=True), total=self.ideo_dt.n_unique("cell")):
                 fig, axs = plt.subplots(figsize=self.figsize,
                                         ncols=self.ideo_dt.n_unique("chrom"),
                                         sharey=True,
